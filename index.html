@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nearby Me — Find Hotels, Lodges & Restaurants Near You</title>
+  <meta name="description" content="Nearby Me helps travelers and strangers in a new place instantly find and compare nearby hotels, lodges, and restaurants by rating and price." />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <meta name="theme-color" content="#0f766e" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <h1>📍 Nearby Me</h1>
+    <p class="tagline">New in town? Find and compare hotels, lodges &amp; restaurants around you.</p>
+  </header>
+
+  <main>
+    <section class="controls">
+      <button id="locateBtn" class="primary-btn">📡 Use My Location</button>
+      <div class="filter-row">
+        <label>
+          Show:
+          <select id="categorySelect">
+            <option value="">All</option>
+            <option value="hotel">Hotels</option>
+            <option value="lodge">Lodges / Guest Houses</option>
+            <option value="restaurant">Restaurants</option>
+          </select>
+        </label>
+        <label>
+          Radius:
+          <select id="radiusSelect">
+            <option value="1000">1 km</option>
+            <option value="1500" selected>1.5 km</option>
+            <option value="3000">3 km</option>
+            <option value="5000">5 km</option>
+          </select>
+        </label>
+        <label>
+          Sort by:
+          <select id="sortSelect">
+            <option value="distance">Nearest first</option>
+            <option value="rating">Highest rated</option>
+            <option value="price">Lowest price</option>
+          </select>
+        </label>
+      </div>
+      <p id="statusMsg" class="status-msg"></p>
+    </section>
+
+    <section id="results" class="results-grid"></section>
+  </main>
+
+  <!-- Rating modal -->
+  <div id="reviewModal" class="modal hidden">
+    <div class="modal-box">
+      <h3 id="modalPlaceName">Rate this place</h3>
+      <label>Your rating
+        <select id="ratingInput">
+          <option value="5">5 - Excellent</option>
+          <option value="4">4 - Good</option>
+          <option value="3">3 - Average</option>
+          <option value="2">2 - Poor</option>
+          <option value="1">1 - Terrible</option>
+        </select>
+      </label>
+      <label>Price you paid (optional)
+        <input type="number" id="priceInput" min="0" placeholder="e.g. 1200" />
+      </label>
+      <label>Comment (optional)
+        <textarea id="commentInput" maxlength="500" placeholder="How was it?"></textarea>
+      </label>
+      <div class="modal-actions">
+        <button id="submitReviewBtn" class="primary-btn">Submit</button>
+        <button id="closeModalBtn" class="secondary-btn">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <p>Place data © OpenStreetMap contributors. Ratings &amp; prices are submitted by users of Nearby Me.</p>
+  </footer>
+
+  <script src="app.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('service-worker.js').catch(console.error);
+      });
+    }
+  </script>
+</body>
+</html>
