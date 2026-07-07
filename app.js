@@ -1,5 +1,5 @@
-// Point this at your deployed backend URL (see README for free deployment steps)
-const API_BASE_URL = 'http://localhost:5000/api';
+// Same-domain API — Netlify Functions, no separate backend server needed
+const API_BASE_URL = '/api';
 
 const locateBtn = document.getElementById('locateBtn');
 const categorySelect = document.getElementById('categorySelect');
