@@ -1,26 +1,18 @@
 const fetch = require('node-fetch');
 const { connectDB, Review } = require('./db');
 
-const CATEGORY_TAGS = {
-  hotel: ['tourism=hotel'],
-  lodge: ['tourism=guest_house', 'tourism=hostel', 'tourism=motel'],
-  restaurant: ['amenity=restaurant', 'amenity=fast_food', 'amenity=cafe']
+// Geoapify Places API categories: https://apidocs.geoapify.com/docs/places/#categories
+const CATEGORY_MAP = {
+  hotel: ['accommodation.hotel'],
+  lodge: ['accommodation.guest_house', 'accommodation.motel', 'accommodation.hostel'],
+  restaurant: ['catering.restaurant', 'catering.fast_food', 'catering.cafe']
 };
-const ALL_TAGS = [...CATEGORY_TAGS.hotel, ...CATEGORY_TAGS.lodge, ...CATEGORY_TAGS.restaurant];
+const ALL_CATEGORIES = [...CATEGORY_MAP.hotel, ...CATEGORY_MAP.lodge, ...CATEGORY_MAP.restaurant];
 
-function buildOverpassQuery(lat, lng, radius, category) {
-  const tags = CATEGORY_TAGS[category] || ALL_TAGS;
-  const clauses = tags.map(tag => {
-    const [key, value] = tag.split('=');
-    return `node["${key}"="${value}"](around:${radius},${lat},${lng});`;
-  }).join('\n');
-  return `[out:json][timeout:25];(${clauses});out body;`;
-}
-
-function categorize(tags) {
-  if (tags.tourism === 'hotel') return 'hotel';
-  if (['guest_house', 'hostel', 'motel'].includes(tags.tourism)) return 'lodge';
-  if (tags.amenity) return 'restaurant';
+function categorize(categories = []) {
+  if (categories.some(c => CATEGORY_MAP.hotel.includes(c))) return 'hotel';
+  if (categories.some(c => CATEGORY_MAP.lodge.includes(c))) return 'lodge';
+  if (categories.some(c => CATEGORY_MAP.restaurant.includes(c))) return 'restaurant';
   return 'other';
 }
 
@@ -35,38 +27,6 @@ function haversineMeters(lat1, lon1, lat2, lon2) {
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
-const OVERPASS_ENDPOINTS = [
-  'https://overpass-api.de/api/interpreter',
-  'https://overpass.kumi.systems/api/interpreter',
-  'https://overpass.openstreetmap.ru/api/interpreter'
-];
-
-async function queryOverpass(query) {
-  let lastError;
-  for (const endpoint of OVERPASS_ENDPOINTS) {
-    try {
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 8000);
-      const res = await fetch(endpoint, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'text/plain',
-          'User-Agent': 'NearbyMeApp/1.0 (contact: nearbyme-app@example.com)'
-        },
-        body: query,
-        signal: controller.signal
-      });
-      clearTimeout(timeout);
-      if (!res.ok) throw new Error(`${endpoint} responded with ${res.status}`);
-      return await res.json();
-    } catch (err) {
-      lastError = err;
-      console.warn(`Overpass endpoint failed, trying next: ${err.message}`);
-    }
-  }
-  throw lastError;
-}
-
 exports.handler = async event => {
   try {
     const { lat, lng, radius = '1500', category } = event.queryStringParameters || {};
@@ -74,22 +34,34 @@ exports.handler = async event => {
       return { statusCode: 400, body: JSON.stringify({ error: 'lat and lng query parameters are required' }) };
     }
 
-    const data = await queryOverpass(buildOverpassQuery(lat, lng, radius, category));
+    const apiKey = process.env.GEOAPIFY_KEY;
+    if (!apiKey) throw new Error('GEOAPIFY_KEY environment variable is not set');
 
-    let places = data.elements
-      .filter(el => el.tags && el.tags.name)
-      .map(el => ({
-        placeId: `node/${el.id}`,
-        name: el.tags.name,
-        category: categorize(el.tags),
-        lat: el.lat,
-        lng: el.lon,
-        address:
-          [el.tags['addr:housenumber'], el.tags['addr:street'], el.tags['addr:city']]
-            .filter(Boolean)
-            .join(', ') || 'Address not available',
-        distanceMeters: Math.round(haversineMeters(parseFloat(lat), parseFloat(lng), el.lat, el.lon))
-      }));
+    const categories = (CATEGORY_MAP[category] || ALL_CATEGORIES).join(',');
+    const url =
+      `https://api.geoapify.com/v2/places?categories=${categories}` +
+      `&filter=circle:${lng},${lat},${radius}` +
+      `&bias=proximity:${lng},${lat}` +
+      `&limit=40&apiKey=${apiKey}`;
+
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`Geoapify responded with ${res.status}`);
+    const data = await res.json();
+
+    let places = (data.features || [])
+      .filter(f => f.properties && f.properties.name)
+      .map(f => {
+        const p = f.properties;
+        return {
+          placeId: p.place_id,
+          name: p.name,
+          category: categorize(p.categories),
+          lat: p.lat,
+          lng: p.lon,
+          address: p.formatted || p.address_line2 || 'Address not available',
+          distanceMeters: Math.round(haversineMeters(parseFloat(lat), parseFloat(lng), p.lat, p.lon))
+        };
+      });
 
     await connectDB();
     const placeIds = places.map(p => p.placeId);
