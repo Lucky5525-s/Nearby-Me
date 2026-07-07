@@ -45,11 +45,18 @@ async function queryOverpass(query) {
   let lastError;
   for (const endpoint of OVERPASS_ENDPOINTS) {
     try {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 8000);
       const res = await fetch(endpoint, {
         method: 'POST',
-        headers: { 'Content-Type': 'text/plain' },
-        body: query
+        headers: {
+          'Content-Type': 'text/plain',
+          'User-Agent': 'NearbyMeApp/1.0 (contact: nearbyme-app@example.com)'
+        },
+        body: query,
+        signal: controller.signal
       });
+      clearTimeout(timeout);
       if (!res.ok) throw new Error(`${endpoint} responded with ${res.status}`);
       return await res.json();
     } catch (err) {
