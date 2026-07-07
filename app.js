@@ -2,6 +2,8 @@
 const API_BASE_URL = '/api';
 
 const locateBtn = document.getElementById('locateBtn');
+const manualLocationInput = document.getElementById('manualLocationInput');
+const manualSearchBtn = document.getElementById('manualSearchBtn');
 const categorySelect = document.getElementById('categorySelect');
 const radiusSelect = document.getElementById('radiusSelect');
 const sortSelect = document.getElementById('sortSelect');
@@ -21,6 +23,10 @@ let currentResults = [];
 let activePlace = null;
 
 locateBtn.addEventListener('click', locateAndSearch);
+manualSearchBtn.addEventListener('click', searchManualLocation);
+manualLocationInput.addEventListener('keydown', e => {
+  if (e.key === 'Enter') searchManualLocation();
+});
 categorySelect.addEventListener('change', () => currentCoords && fetchNearby());
 radiusSelect.addEventListener('change', () => currentCoords && fetchNearby());
 sortSelect.addEventListener('change', renderResults);
@@ -47,6 +53,30 @@ function locateAndSearch() {
     },
     { enableHighAccuracy: true, timeout: 10000 }
   );
+}
+
+async function searchManualLocation() {
+  const query = manualLocationInput.value.trim();
+  if (!query) {
+    statusMsg.textContent = 'Please type a city, area, or address first.';
+    return;
+  }
+
+  statusMsg.textContent = `Looking up "${query}"...`;
+  try {
+    const res = await fetch(`${API_BASE_URL}/geocode?query=${encodeURIComponent(query)}`);
+    const data = await res.json();
+    if (!res.ok) {
+      statusMsg.textContent = data.error || 'Location not found. Try a different search.';
+      return;
+    }
+    currentCoords = { lat: data.lat, lng: data.lng };
+    statusMsg.textContent = `Showing results near ${data.label}`;
+    fetchNearby();
+  } catch (err) {
+    console.error(err);
+    statusMsg.textContent = 'Something went wrong searching that location. Please try again.';
+  }
 }
 
 async function fetchNearby() {
@@ -91,16 +121,19 @@ function renderResults() {
     const card = document.createElement('div');
     card.className = 'place-card';
     card.innerHTML = `
-      <span class="category-tag">${place.category}</span>
-      <h3>${escapeHtml(place.name)}</h3>
-      <p class="meta">${escapeHtml(place.address)}</p>
-      <p class="meta">📏 ${(place.distanceMeters / 1000).toFixed(2)} km away</p>
-      <p class="meta">
-        ${place.avgRating ? `<span class="stars">${'★'.repeat(Math.round(place.avgRating))}${'☆'.repeat(5 - Math.round(place.avgRating))}</span> (${place.avgRating}/5, ${place.reviewCount} review${place.reviewCount === 1 ? '' : 's'})` : '<span class="no-data">No ratings yet</span>'}
-      </p>
-      <p class="meta">
-        ${place.avgPrice ? `💰 Avg price: ₹${place.avgPrice}` : '<span class="no-data">No price data yet</span>'}
-      </p>
+      <div class="airmail-stripe"></div>
+      <div class="card-body">
+        <span class="category-tag">${place.category}</span>
+        <h3>${escapeHtml(place.name)}</h3>
+        <p class="meta">${escapeHtml(place.address)}</p>
+        <p class="meta">📏 ${(place.distanceMeters / 1000).toFixed(2)} km away</p>
+        <p class="meta">
+          ${place.avgRating ? `<span class="stars">${'★'.repeat(Math.round(place.avgRating))}${'☆'.repeat(5 - Math.round(place.avgRating))}</span> (${place.avgRating}/5, ${place.reviewCount} review${place.reviewCount === 1 ? '' : 's'})` : '<span class="no-data">No ratings yet</span>'}
+        </p>
+        <p class="meta">
+          ${place.avgPrice ? `💰 Avg price: ₹${place.avgPrice}` : '<span class="no-data">No price data yet</span>'}
+        </p>
+      </div>
       <button class="rate-btn">Rate / Add Price</button>
     `;
     card.querySelector('.rate-btn').addEventListener('click', () => openModal(place));
