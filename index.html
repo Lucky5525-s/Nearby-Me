@@ -39,6 +39,15 @@
         <button id="manualSearchBtn" class="secondary-btn">🔎 Search</button>
       </div>
 
+      <div class="quick-cities">
+        <span class="eyebrow-inline">Popular:</span>
+        <button class="city-chip" data-lat="13.0827" data-lng="80.2707">Chennai</button>
+        <button class="city-chip" data-lat="12.9716" data-lng="77.5946">Bangalore</button>
+        <button class="city-chip" data-lat="19.0760" data-lng="72.8777">Mumbai</button>
+        <button class="city-chip" data-lat="17.6868" data-lng="83.2185">Vizag</button>
+        <button class="city-chip" data-lat="17.3850" data-lng="78.4867">Hyderabad</button>
+      </div>
+
       <div class="filter-row">
         <label>
           Show
@@ -56,6 +65,10 @@
             <option value="1500" selected>1.5 km</option>
             <option value="3000">3 km</option>
             <option value="5000">5 km</option>
+            <option value="10000">10 km</option>
+            <option value="25000">25 km</option>
+            <option value="50000">50 km</option>
+            <option value="100000">100 km</option>
           </select>
         </label>
         <label>
@@ -101,7 +114,7 @@
   </div>
 
   <footer>
-    <p>Lucky Surisetty © All Rights Reserved</p>
+    <p>Place data © OpenStreetMap &amp; Geoapify. Ratings &amp; prices are stamped by fellow travelers using Nearby Me.</p>
   </footer>
 
   <script src="app.js"></script>

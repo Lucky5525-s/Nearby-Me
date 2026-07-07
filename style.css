@@ -153,6 +153,32 @@ main {
   background: #fff;
 }
 
+.quick-cities {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.eyebrow-inline {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--rust);
+}
+.city-chip {
+  background: #fff;
+  border: 1px solid var(--petrol);
+  color: var(--petrol);
+  padding: 5px 12px;
+  border-radius: 20px;
+  font-size: 0.82rem;
+  font-family: 'Work Sans', sans-serif;
+  cursor: pointer;
+}
+.city-chip:hover { background: var(--petrol); color: var(--parchment); }
+
 .filter-row {
   display: flex;
   gap: 18px;

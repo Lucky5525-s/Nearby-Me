@@ -27,6 +27,15 @@ manualSearchBtn.addEventListener('click', searchManualLocation);
 manualLocationInput.addEventListener('keydown', e => {
   if (e.key === 'Enter') searchManualLocation();
 });
+
+document.querySelectorAll('.city-chip').forEach(btn => {
+  btn.addEventListener('click', () => {
+    currentCoords = { lat: parseFloat(btn.dataset.lat), lng: parseFloat(btn.dataset.lng) };
+    manualLocationInput.value = btn.textContent;
+    statusMsg.textContent = `Showing results near ${btn.textContent}`;
+    fetchNearby();
+  });
+});
 categorySelect.addEventListener('change', () => currentCoords && fetchNearby());
 radiusSelect.addEventListener('change', () => currentCoords && fetchNearby());
 sortSelect.addEventListener('change', renderResults);

@@ -37,10 +37,14 @@ exports.handler = async event => {
     const apiKey = process.env.GEOAPIFY_KEY;
     if (!apiKey) throw new Error('GEOAPIFY_KEY environment variable is not set');
 
+    // Geoapify's circle filter becomes unreliable above ~50km, so we cap it here
+    // even if the frontend offers larger options (e.g. 100km selections use 50km).
+    const safeRadius = Math.min(parseInt(radius, 10) || 1500, 50000);
+
     const categories = (CATEGORY_MAP[category] || ALL_CATEGORIES).join(',');
     const url =
       `https://api.geoapify.com/v2/places?categories=${categories}` +
-      `&filter=circle:${lng},${lat},${radius}` +
+      `&filter=circle:${lng},${lat},${safeRadius}` +
       `&bias=proximity:${lng},${lat}` +
       `&limit=40&apiKey=${apiKey}`;
 
