@@ -35,6 +35,31 @@ function haversineMeters(lat1, lon1, lat2, lon2) {
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
+const OVERPASS_ENDPOINTS = [
+  'https://overpass-api.de/api/interpreter',
+  'https://overpass.kumi.systems/api/interpreter',
+  'https://overpass.openstreetmap.ru/api/interpreter'
+];
+
+async function queryOverpass(query) {
+  let lastError;
+  for (const endpoint of OVERPASS_ENDPOINTS) {
+    try {
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain' },
+        body: query
+      });
+      if (!res.ok) throw new Error(`${endpoint} responded with ${res.status}`);
+      return await res.json();
+    } catch (err) {
+      lastError = err;
+      console.warn(`Overpass endpoint failed, trying next: ${err.message}`);
+    }
+  }
+  throw lastError;
+}
+
 exports.handler = async event => {
   try {
     const { lat, lng, radius = '1500', category } = event.queryStringParameters || {};
@@ -42,13 +67,7 @@ exports.handler = async event => {
       return { statusCode: 400, body: JSON.stringify({ error: 'lat and lng query parameters are required' }) };
     }
 
-    const overpassRes = await fetch('https://overpass-api.de/api/interpreter', {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain' },
-      body: buildOverpassQuery(lat, lng, radius, category)
-    });
-    if (!overpassRes.ok) throw new Error(`Overpass API responded with ${overpassRes.status}`);
-    const data = await overpassRes.json();
+    const data = await queryOverpass(buildOverpassQuery(lat, lng, radius, category));
 
     let places = data.elements
       .filter(el => el.tags && el.tags.name)
